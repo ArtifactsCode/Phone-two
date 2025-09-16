@@ -1,0 +1,1042 @@
+      
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>藏传佛教诵经音频播放器</title>
+  <!-- Tailwind CSS v3 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <!-- 统一的 Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#A82222', // 藏红色
+            secondary: '#D4AF37', // 金色
+            tertiary: '#1A365D', // 深蓝色
+            accent: '#FFD700', // 亮金色
+            light: '#F5F5DC', // 米白色
+            dark: '#333333', // 深灰色
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          animation: {
+            'spin-slow': 'spin 3s linear infinite',
+            'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          }
+        }
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .text-shadow {
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+      }
+      .text-shadow-lg {
+        text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.5);
+      }
+      .bg-blur {
+        backdrop-filter: blur(8px);
+      }
+      .scrollbar-hide::-webkit-scrollbar {
+        display: none;
+      }
+      .scrollbar-hide {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      .audio-wave {
+        position: relative;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .audio-wave span {
+        display: block;
+        width: 3px;
+        margin: 0 2px;
+        background-color: theme('colors.secondary');
+        animation: wave 1.2s linear infinite;
+      }
+      @keyframes wave {
+        0% {
+          height: 10px;
+        }
+        50% {
+          height: 30px;
+        }
+        100% {
+          height: 10px;
+        }
+      }
+      .audio-wave span:nth-child(2) {
+        animation-delay: 0.1s;
+      }
+      .audio-wave span:nth-child(3) {
+        animation-delay: 0.2s;
+      }
+      .audio-wave span:nth-child(4) {
+        animation-delay: 0.3s;
+      }
+      .audio-wave span:nth-child(5) {
+        animation-delay: 0.4s;
+      }
+    }
+  </style>
+</head>
+<body class="bg-light min-h-screen font-sans">
+  <!-- 背景图层 -->
+  <div class="fixed inset-0 z-0">
+    <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/4e6da548b2cd4a93acd64d20430ab306~tplv-a9rns2rl98-image.image?rcl=20250915130140DEA5B7E95DE78BECFB4C&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1760504571&x-signature=F86qY%2F%2BKS9hLiBszJWli9OMP80Q%3D" 
+         alt="背景" 
+         class="w-full h-full object-cover opacity-20">
+  </div>
+
+  <!-- 顶部导航 -->
+  <header class="relative z-10 bg-gradient-to-b from-primary/90 to-primary/70 text-white shadow-lg">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center">
+        <img src="https://p9-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/692d106dfab943f39da7d7a2b2ecbbe4~tplv-a9rns2rl98-image.image?rcl=20250915130140DEA5B7E95DE78BECFB4C&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1760504569&x-signature=Jgn1KspvtnwT1BlppOErGSgKgMM%3D" 
+             alt="Logo" 
+             class="w-10 h-10 rounded-full mr-3">
+        <h1 class="text-xl font-bold text-shadow" id="app-title">藏传佛教诵经</h1>
+      </div>
+      <div class="flex items-center space-x-4">
+        <button id="language-toggle" class="flex items-center px-3 py-1 rounded-full bg-secondary/20 hover:bg-secondary/30 transition-colors">
+          <span class="mr-1" id="lang-zh">中文</span>
+          <i class="fa fa-exchange" aria-hidden="true"></i>
+          <span class="ml-1 hidden" id="lang-tib">བོད་སྐད།</span>
+        </button>
+        <button id="settings-btn" class="p-2 rounded-full hover:bg-white/20 transition-colors">
+          <i class="fa fa-cog" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="relative z-10 container mx-auto px-4 py-6 pb-32">
+    <!-- 播放器区域 -->
+    <section class="mb-8">
+      <div class="bg-white/80 backdrop-blur-md rounded-2xl shadow-xl overflow-hidden border border-primary/20">
+        <!-- 播放器封面 -->
+        <div class="relative h-64 bg-gradient-to-br from-primary to-tertiary flex items-center justify-center">
+          <div class="absolute inset-0 opacity-20">
+            <img src="https://p3-doubao-search-sign.byteimg.com/labis/9518faf36933faaa15631c7500a9db22~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763096543&x-signature=sd%2FFJWHWjXnphvweo02lVmQUlJM%3D" 
+                 alt="封面" 
+                 class="w-full h-full object-cover">
+          </div>
+          <div class="relative text-center">
+            <div class="w-32 h-32 mx-auto mb-4 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center border-2 border-secondary/50">
+              <i id="play-pause-icon" class="fa fa-play text-4xl text-white" aria-hidden="true"></i>
+            </div>
+            <div class="flex justify-center items-center mb-2">
+              <h2 class="text-xl font-bold text-white text-shadow mr-3" id="current-title">六字大明咒</h2>
+              <button id="current-favorite-btn" class="text-white/80 hover:text-secondary transition-colors">
+                <i class="fa fa-heart-o text-xl" aria-hidden="true"></i>
+              </button>
+            </div>
+            <p class="text-white/80 text-sm" id="current-artist">噶玛巴尊者</p>
+          </div>
+        </div>
+        
+        <!-- 播放控制 -->
+        <div class="p-6">
+          <!-- 进度条 -->
+          <div class="mb-4">
+            <div class="flex justify-between text-xs text-gray-500 mb-1">
+              <span id="current-time">00:00</span>
+              <span id="total-time">10:00</span>
+            </div>
+            <div class="relative h-2 bg-gray-200 rounded-full overflow-hidden">
+              <div id="progress-bar" class="absolute top-0 left-0 h-full bg-primary rounded-full" style="width: 30%;"></div>
+              <div id="progress-handle" class="absolute top-1/2 transform -translate-y-1/2 w-4 h-4 bg-secondary rounded-full shadow-md" style="left: 30%;"></div>
+            </div>
+          </div>
+          
+          <!-- 播放控制按钮 -->
+          <div class="flex justify-center items-center space-x-6">
+            <button class="text-gray-500 hover:text-primary transition-colors">
+              <i class="fa fa-step-backward text-xl" aria-hidden="true"></i>
+            </button>
+            <button id="play-pause-btn" class="w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center shadow-lg hover:bg-primary/90 transition-colors">
+              <i class="fa fa-play text-xl" aria-hidden="true"></i>
+            </button>
+            <button class="text-gray-500 hover:text-primary transition-colors">
+              <i class="fa fa-step-forward text-xl" aria-hidden="true"></i>
+            </button>
+          </div>
+          
+          <!-- 音量控制 -->
+          <div class="mt-6 flex items-center">
+            <button class="text-gray-500 mr-3">
+              <i class="fa fa-volume-up" aria-hidden="true"></i>
+            </button>
+            <div class="relative h-1 bg-gray-200 rounded-full flex-grow overflow-hidden">
+              <div id="volume-bar" class="absolute top-0 left-0 h-full bg-primary rounded-full" style="width: 70%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 专注模式 -->
+    <section class="mb-8">
+      <div class="bg-white/80 backdrop-blur-md rounded-2xl shadow-xl overflow-hidden border border-primary/20">
+        <div class="p-6">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-bold text-primary" id="focus-mode-title">专注模式</h3>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="focus-mode-toggle" class="sr-only peer">
+              <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+            </label>
+          </div>
+          
+          <div id="focus-mode-content" class="hidden">
+            <div class="text-center py-4">
+              <div class="w-32 h-32 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
+                <span id="focus-timer" class="text-3xl font-bold text-primary">10:00</span>
+              </div>
+              <div class="flex justify-center space-x-4">
+                <button id="focus-start" class="px-4 py-2 bg-primary text-white rounded-full hover:bg-primary/90 transition-colors">
+                  <i class="fa fa-play mr-1" aria-hidden="true"></i> <span id="start-text">开始</span>
+                </button>
+                <button id="focus-reset" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-full hover:bg-gray-300 transition-colors">
+                  <i class="fa fa-refresh mr-1" aria-hidden="true"></i> <span id="reset-text">重置</span>
+                </button>
+              </div>
+            </div>
+            
+            <div class="mt-6">
+              <h4 class="text-sm font-medium text-gray-500 mb-2" id="timer-options-text">计时选项</h4>
+              <div class="grid grid-cols-4 gap-2">
+                <button class="focus-timer-option px-3 py-2 bg-gray-100 rounded-lg text-center hover:bg-primary/10 transition-colors" data-time="5">5<span class="text-xs">分钟</span></button>
+                <button class="focus-timer-option px-3 py-2 bg-gray-100 rounded-lg text-center hover:bg-primary/10 transition-colors" data-time="10">10<span class="text-xs">分钟</span></button>
+                <button class="focus-timer-option px-3 py-2 bg-gray-100 rounded-lg text-center hover:bg-primary/10 transition-colors" data-time="15">15<span class="text-xs">分钟</span></button>
+                <button class="focus-timer-option px-3 py-2 bg-gray-100 rounded-lg text-center hover:bg-primary/10 transition-colors" data-time="30">30<span class="text-xs">分钟</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 音频分类 -->
+    <section class="mb-8">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold text-primary" id="categories-title">音频分类</h3>
+        <a href="#" class="text-sm text-primary/70 hover:text-primary transition-colors">
+          <span id="view-all-text">查看全部</span> <i class="fa fa-angle-right" aria-hidden="true"></i>
+        </a>
+      </div>
+      
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+        <a href="#" class="category-card bg-white/80 backdrop-blur-md rounded-xl shadow-md p-4 text-center hover:shadow-lg transition-shadow border border-primary/10">
+          <div class="w-12 h-12 mx-auto mb-2 rounded-full bg-primary/10 flex items-center justify-center">
+            <i class="fa fa-book text-primary" aria-hidden="true"></i>
+          </div>
+          <h4 class="font-medium text-gray-800" id="category-1">经典经文</h4>
+        </a>
+        
+        <a href="#" class="category-card bg-white/80 backdrop-blur-md rounded-xl shadow-md p-4 text-center hover:shadow-lg transition-shadow border border-primary/10">
+          <div class="w-12 h-12 mx-auto mb-2 rounded-full bg-primary/10 flex items-center justify-center">
+            <i class="fa fa-music text-primary" aria-hidden="true"></i>
+          </div>
+          <h4 class="font-medium text-gray-800" id="category-2">冥想音乐</h4>
+        </a>
+        
+        <a href="#" class="category-card bg-white/80 backdrop-blur-md rounded-xl shadow-md p-4 text-center hover:shadow-lg transition-shadow border border-primary/10">
+          <div class="w-12 h-12 mx-auto mb-2 rounded-full bg-primary/10 flex items-center justify-center">
+            <i class="fa fa-user text-primary" aria-hidden="true"></i>
+          </div>
+          <h4 class="font-medium text-gray-800" id="category-3">法师讲经</h4>
+        </a>
+        
+        <a href="#" id="favorites-category" class="category-card bg-white/80 backdrop-blur-md rounded-xl shadow-md p-4 text-center hover:shadow-lg transition-shadow border border-primary/10">
+          <div class="w-12 h-12 mx-auto mb-2 rounded-full bg-primary/10 flex items-center justify-center">
+            <i class="fa fa-heart text-primary" aria-hidden="true"></i>
+          </div>
+          <h4 class="font-medium text-gray-800" id="category-4">我喜欢</h4>
+          <span id="favorites-count" class="absolute -top-1 -right-1 w-5 h-5 bg-primary text-white text-xs rounded-full flex items-center justify-center">0</span>
+        </a>
+        
+        <a href="#" class="category-card bg-white/80 backdrop-blur-md rounded-xl shadow-md p-4 text-center hover:shadow-lg transition-shadow border border-primary/10">
+          <div class="w-12 h-12 mx-auto mb-2 rounded-full bg-primary/10 flex items-center justify-center">
+            <i class="fa fa-clock-o text-primary" aria-hidden="true"></i>
+          </div>
+          <h4 class="font-medium text-gray-800" id="category-5">最近播放</h4>
+        </a>
+        
+        <a href="#" class="category-card bg-white/80 backdrop-blur-md rounded-xl shadow-md p-4 text-center hover:shadow-lg transition-shadow border border-primary/10">
+          <div class="w-12 h-12 mx-auto mb-2 rounded-full bg-primary/10 flex items-center justify-center">
+            <i class="fa fa-star text-primary" aria-hidden="true"></i>
+          </div>
+          <h4 class="font-medium text-gray-800" id="category-6">推荐</h4>
+        </a>
+      </div>
+    </section>
+
+    <!-- 我喜欢的音频 -->
+    <section id="favorites-section" class="mb-8 hidden">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold text-primary" id="favorites-title">我喜欢的音频</h3>
+        <button id="clear-favorites" class="text-sm text-primary/70 hover:text-primary transition-colors">
+          <i class="fa fa-trash-o mr-1" aria-hidden="true"></i> <span id="clear-text">清空</span>
+        </button>
+      </div>
+      
+      <div id="favorites-container" class="overflow-x-auto scrollbar-hide pb-4">
+        <div class="flex space-x-4 min-w-max">
+          <!-- 收藏的音频将在这里动态显示 -->
+          <div class="flex items-center justify-center h-40 w-full text-gray-500" id="empty-favorites">
+            <span id="no-favorites-text">暂无收藏的音频</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- 推荐音频 -->
+    <section id="recommended-section">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold text-primary" id="recommended-title">推荐音频</h3>
+        <div class="flex space-x-2">
+          <button id="prev-recommended" class="w-8 h-8 rounded-full bg-white/80 backdrop-blur-md flex items-center justify-center text-gray-500 hover:text-primary transition-colors">
+            <i class="fa fa-angle-left" aria-hidden="true"></i>
+          </button>
+          <button id="next-recommended" class="w-8 h-8 rounded-full bg-white/80 backdrop-blur-md flex items-center justify-center text-gray-500 hover:text-primary transition-colors">
+            <i class="fa fa-angle-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+      
+      <div class="overflow-x-auto scrollbar-hide pb-4">
+        <div class="flex space-x-4 min-w-max">
+          <!-- 推荐音频项 1 -->
+          <div class="audio-item w-48 bg-white/80 backdrop-blur-md rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow border border-primary/10" data-id="1">
+            <div class="relative h-40">
+              <img src="https://p3-doubao-search-sign.byteimg.com/labis/73c77bbb2be2f15557ea851f36c3dbac~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763096543&x-signature=51ZQO7FK1vwNZFPwSpa3b1wE1GE%3D" 
+                   alt="六字大明咒" 
+                   class="w-full h-full object-cover">
+              <button class="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors play-btn">
+                <i class="fa fa-play" aria-hidden="true"></i>
+              </button>
+              <button class="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/80 backdrop-blur-md text-gray-400 flex items-center justify-center shadow-md hover:text-primary transition-colors favorite-btn">
+                <i class="fa fa-heart-o" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="p-3">
+              <h4 class="font-medium text-gray-800 truncate" id="audio-title-1">六字大明咒</h4>
+              <p class="text-sm text-gray-500 truncate" id="audio-artist-1">噶玛巴尊者</p>
+              <div class="flex justify-between items-center mt-2">
+                <span class="text-xs text-gray-500">10:00</span>
+                <button class="text-gray-400 hover:text-primary transition-colors favorite-btn">
+                  <i class="fa fa-heart-o" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 推荐音频项 2 -->
+          <div class="audio-item w-48 bg-white/80 backdrop-blur-md rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow border border-primary/10" data-id="2">
+            <div class="relative h-40">
+              <img src="https://p3-doubao-search-sign.byteimg.com/labis/57d9ef2799be9a06beba19b32705860b~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763096543&x-signature=AoDbaa%2FmC679oeLuCmMJqL5n3os%3D" 
+                   alt="金刚经" 
+                   class="w-full h-full object-cover">
+              <button class="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors play-btn">
+                <i class="fa fa-play" aria-hidden="true"></i>
+              </button>
+              <button class="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/80 backdrop-blur-md text-gray-400 flex items-center justify-center shadow-md hover:text-primary transition-colors favorite-btn">
+                <i class="fa fa-heart-o" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="p-3">
+              <h4 class="font-medium text-gray-800 truncate" id="audio-title-2">金刚经</h4>
+              <p class="text-sm text-gray-500 truncate" id="audio-artist-2">索达吉堪布</p>
+              <div class="flex justify-between items-center mt-2">
+                <span class="text-xs text-gray-500">25:30</span>
+                <button class="text-gray-400 hover:text-primary transition-colors favorite-btn">
+                  <i class="fa fa-heart-o" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 推荐音频项 3 -->
+          <div class="audio-item w-48 bg-white/80 backdrop-blur-md rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow border border-primary/10" data-id="3">
+            <div class="relative h-40">
+              <img src="https://p3-doubao-search-sign.byteimg.com/labis/d9ebe71ce2cc1d303c94cb93587d1bdc~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763096543&x-signature=1E9JQPEg4zPNsVXkZbFa%2FPeO8gA%3D" 
+                   alt="心经" 
+                   class="w-full h-full object-cover">
+              <button class="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors play-btn">
+                <i class="fa fa-play" aria-hidden="true"></i>
+              </button>
+              <button class="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/80 backdrop-blur-md text-gray-400 flex items-center justify-center shadow-md hover:text-primary transition-colors favorite-btn">
+                <i class="fa fa-heart-o" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="p-3">
+              <h4 class="font-medium text-gray-800 truncate" id="audio-title-3">心经</h4>
+              <p class="text-sm text-gray-500 truncate" id="audio-artist-3">明就仁波切</p>
+              <div class="flex justify-between items-center mt-2">
+                <span class="text-xs text-gray-500">15:45</span>
+                <button class="text-gray-400 hover:text-primary transition-colors favorite-btn">
+                  <i class="fa fa-heart-o" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 推荐音频项 4 -->
+          <div class="audio-item w-48 bg-white/80 backdrop-blur-md rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow border border-primary/10" data-id="4">
+            <div class="relative h-40">
+              <img src="https://p3-doubao-search-sign.byteimg.com/labis/0d6fea44c1161e5cb305f06c449a19c0~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763096542&x-signature=MrGuWH%2F7408n%2Fr839fIGlz%2BEyZY%3D" 
+                   alt="莲花生大师心咒" 
+                   class="w-full h-full object-cover">
+              <button class="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors play-btn">
+                <i class="fa fa-play" aria-hidden="true"></i>
+              </button>
+              <button class="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/80 backdrop-blur-md text-gray-400 flex items-center justify-center shadow-md hover:text-primary transition-colors favorite-btn">
+                <i class="fa fa-heart-o" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="p-3">
+              <h4 class="font-medium text-gray-800 truncate" id="audio-title-4">莲花生大师心咒</h4>
+              <p class="text-sm text-gray-500 truncate" id="audio-artist-4">宗萨蒋扬钦哲仁波切</p>
+              <div class="flex justify-between items-center mt-2">
+                <span class="text-xs text-gray-500">12:20</span>
+                <button class="text-gray-400 hover:text-primary transition-colors favorite-btn">
+                  <i class="fa fa-heart-o" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 底部导航 -->
+  <footer class="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-md shadow-lg border-t border-primary/20 z-20">
+    <div class="container mx-auto px-4">
+      <div class="flex justify-around items-center h-16">
+        <a href="#" class="flex flex-col items-center justify-center text-primary">
+          <i class="fa fa-home text-xl" aria-hidden="true"></i>
+          <span class="text-xs mt-1" id="nav-home">首页</span>
+        </a>
+        <a href="#" class="flex flex-col items-center justify-center text-gray-500 hover:text-primary transition-colors">
+          <i class="fa fa-search text-xl" aria-hidden="true"></i>
+          <span class="text-xs mt-1" id="nav-search">搜索</span>
+        </a>
+        <a href="#" class="flex flex-col items-center justify-center text-gray-500 hover:text-primary transition-colors">
+          <i class="fa fa-book text-xl" aria-hidden="true"></i>
+          <span class="text-xs mt-1" id="nav-library">库</span>
+        </a>
+        <a href="#" class="flex flex-col items-center justify-center text-gray-500 hover:text-primary transition-colors">
+          <i class="fa fa-user text-xl" aria-hidden="true"></i>
+          <span class="text-xs mt-1" id="nav-profile">我的</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 语言切换脚本 -->
+  <script>
+    // 语言包
+    const translations = {
+      zh: {
+        'app-title': '藏传佛教诵经',
+        'lang-zh': '中文',
+        'lang-tib': 'བོད་སྐད།',
+        'current-title': '六字大明咒',
+        'current-artist': '噶玛巴尊者',
+        'focus-mode-title': '专注模式',
+        'start-text': '开始',
+        'reset-text': '重置',
+        'timer-options-text': '计时选项',
+        'categories-title': '音频分类',
+        'view-all-text': '查看全部',
+        'category-1': '经典经文',
+        'category-2': '冥想音乐',
+        'category-3': '法师讲经',
+        'category-4': '我喜欢',
+        'category-5': '最近播放',
+        'category-6': '推荐',
+        'recommended-title': '推荐音频',
+        'audio-title-1': '六字大明咒',
+        'audio-artist-1': '噶玛巴尊者',
+        'audio-title-2': '金刚经',
+        'audio-artist-2': '索达吉堪布',
+        'audio-title-3': '心经',
+        'audio-artist-3': '明就仁波切',
+        'audio-title-4': '莲花生大师心咒',
+        'audio-artist-4': '宗萨蒋扬钦哲仁波切',
+        'nav-home': '首页',
+        'nav-search': '搜索',
+        'nav-library': '库',
+        'nav-profile': '我的'
+      },
+      tib: {
+        'app-title': 'བོད་སྐད་བསྟན་སྐྱིད་འདུག',
+        'lang-zh': '中文',
+        'lang-tib': 'བོད་སྐད།',
+        'current-title': 'ཨོཾ་མ་ཎི་པདྨེ་ཧཱུྂ',
+        'current-artist': 'ཀརྨ་པ་རིན་པོ་ཆེ',
+        'focus-mode-title': 'དགོངས་སྐྱོད་དོན་སྟངས།',
+        'start-text': 'འགྲེལ་སྟངས།',
+        'reset-text': 'གསར་སྐྱོད།',
+        'timer-options-text': 'འདིགས་སྐྱོད་སྟངས།',
+        'categories-title': 'གསར་འདུག་ལས་སྐྱོད།',
+        'view-all-text': 'གོ་མང་ལྟར།',
+        'category-1': 'གལ་ཆེའི་བསྟན་ཡིག',
+        'category-2': 'དགོངས་སྐྱོད་གསར་འདུག',
+        'category-3': 'བླ་མ་སྟན་སྐྱིད',
+        'category-4': 'ངའི་དགའ་བསྐྱོད',
+        'category-5': 'མཇལ་དུ་གསར་འདུག',
+        'category-6': 'དགོངས་འདེགས',
+        'recommended-title': 'དགོངས་འདེགས་གསར་འདུག',
+        'audio-title-1': 'ཨོཾ་མ་ཎི་པདྨེ་ཧཱུྂ',
+        'audio-artist-1': 'ཀརྨ་པ་རིན་པོ་ཆེ',
+        'audio-title-2': 'རྡོ་རྗེ་འདུག',
+        'audio-artist-2': 'བསོད་དར་རྒྱས་ཀན་བུ',
+        'audio-title-3': 'སངས་རྒྱས་སྙིང་པོ',
+        'audio-artist-3': 'མིང་འཇུག་རིན་པོ་ཆེ',
+        'audio-title-4': 'གུ་རུང་རིན་པོ་ཆེའི་སྐྱབས་སྟངས',
+        'audio-artist-4': 'འབྲུག་གསར་འཇམ་དབྱངས་ཆོས་འཛིན་རིན་པོ་ཆེ',
+        'nav-home': 'གལ་སྲིད',
+        'nav-search': 'འཚམ་སྟངས',
+        'nav-library': 'དཀར་ཁྲིམས',
+        'nav-profile': 'ངའི་སྟངས'
+      }
+    };
+
+    // 当前语言
+    let currentLang = 'zh';
+
+    // 切换语言
+    function toggleLanguage() {
+      currentLang = currentLang === 'zh' ? 'tib' : 'zh';
+      updateLanguage();
+    }
+
+    // 更新语言显示
+    function updateLanguage() {
+      document.querySelectorAll('[id]').forEach(element => {
+        const key = element.id;
+        if (translations[currentLang][key]) {
+          element.textContent = translations[currentLang][key];
+        }
+      });
+
+      // 更新语言切换按钮的显示
+      const langZh = document.getElementById('lang-zh');
+      const langTib = document.getElementById('lang-tib');
+      
+      if (currentLang === 'zh') {
+        langZh.classList.remove('hidden');
+        langTib.classList.add('hidden');
+      } else {
+        langZh.classList.add('hidden');
+        langTib.classList.remove('hidden');
+      }
+    }
+
+    // 语言切换按钮事件
+    document.getElementById('language-toggle').addEventListener('click', toggleLanguage);
+
+    // 播放控制
+    const playPauseBtn = document.getElementById('play-pause-btn');
+    const playPauseIcon = document.getElementById('play-pause-icon');
+    let isPlaying = false;
+
+    playPauseBtn.addEventListener('click', function() {
+      isPlaying = !isPlaying;
+      
+      if (isPlaying) {
+        playPauseBtn.innerHTML = '<i class="fa fa-pause text-xl" aria-hidden="true"></i>';
+        playPauseIcon.classList.remove('fa-play');
+        playPauseIcon.classList.add('fa-pause');
+        // 这里可以添加实际的音频播放逻辑
+      } else {
+        playPauseBtn.innerHTML = '<i class="fa fa-play text-xl" aria-hidden="true"></i>';
+        playPauseIcon.classList.remove('fa-pause');
+        playPauseIcon.classList.add('fa-play');
+        // 这里可以添加实际的音频暂停逻辑
+      }
+    });
+
+    // 专注模式切换
+    const focusModeToggle = document.getElementById('focus-mode-toggle');
+    const focusModeContent = document.getElementById('focus-mode-content');
+
+    focusModeToggle.addEventListener('change', function() {
+      if (this.checked) {
+        focusModeContent.classList.remove('hidden');
+      } else {
+        focusModeContent.classList.add('hidden');
+      }
+    });
+
+    // 专注模式计时器
+    let focusTimerInterval;
+    let focusTimeLeft = 10 * 60; // 默认10分钟
+    let isFocusTimerRunning = false;
+
+    const focusTimerDisplay = document.getElementById('focus-timer');
+    const focusStartBtn = document.getElementById('focus-start');
+    const focusResetBtn = document.getElementById('focus-reset');
+
+    function updateFocusTimerDisplay() {
+      const minutes = Math.floor(focusTimeLeft / 60);
+      const seconds = focusTimeLeft % 60;
+      focusTimerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }
+
+    function startFocusTimer() {
+      if (isFocusTimerRunning) {
+        clearInterval(focusTimerInterval);
+        focusStartBtn.innerHTML = '<i class="fa fa-play mr-1" aria-hidden="true"></i> <span id="start-text">开始</span>';
+        isFocusTimerRunning = false;
+      } else {
+        focusTimerInterval = setInterval(function() {
+          if (focusTimeLeft > 0) {
+            focusTimeLeft--;
+            updateFocusTimerDisplay();
+          } else {
+            clearInterval(focusTimerInterval);
+            focusStartBtn.innerHTML = '<i class="fa fa-play mr-1" aria-hidden="true"></i> <span id="start-text">开始</span>';
+            isFocusTimerRunning = false;
+            // 计时结束，可以添加提示音或其他逻辑
+            alert('专注时间结束');
+          }
+        }, 1000);
+        focusStartBtn.innerHTML = '<i class="fa fa-pause mr-1" aria-hidden="true"></i> <span id="start-text">暂停</span>';
+        isFocusTimerRunning = true;
+      }
+    }
+
+    function resetFocusTimer() {
+      clearInterval(focusTimerInterval);
+      focusTimeLeft = 10 * 60; // 重置为10分钟
+      updateFocusTimerDisplay();
+      focusStartBtn.innerHTML = '<i class="fa fa-play mr-1" aria-hidden="true"></i> <span id="start-text">开始</span>';
+      isFocusTimerRunning = false;
+    }
+
+    focusStartBtn.addEventListener('click', startFocusTimer);
+    focusResetBtn.addEventListener('click', resetFocusTimer);
+
+    // 计时选项按钮
+    const timerOptions = document.querySelectorAll('.focus-timer-option');
+    timerOptions.forEach(option => {
+      option.addEventListener('click', function() {
+        const minutes = parseInt(this.dataset.time);
+        focusTimeLeft = minutes * 60;
+        updateFocusTimerDisplay();
+        
+        // 更新按钮样式
+        timerOptions.forEach(opt => opt.classList.remove('bg-primary/20'));
+        this.classList.add('bg-primary/20');
+      });
+    });
+
+    // 进度条拖动
+    const progressBar = document.getElementById('progress-bar');
+    const progressHandle = document.getElementById('progress-handle');
+    const progressContainer = progressBar.parentElement;
+    let isDragging = false;
+
+    function updateProgress(x) {
+      const rect = progressContainer.getBoundingClientRect();
+      let position = (x - rect.left) / rect.width;
+      
+      // 限制在0-100%范围内
+      position = Math.max(0, Math.min(1, position));
+      
+      const percentage = position * 100;
+      progressBar.style.width = `${percentage}%`;
+      progressHandle.style.left = `${percentage}%`;
+      
+      // 这里可以添加更新音频进度的逻辑
+    }
+
+    progressHandle.addEventListener('mousedown', function(e) {
+      isDragging = true;
+      e.preventDefault();
+    });
+
+    document.addEventListener('mousemove', function(e) {
+      if (isDragging) {
+        updateProgress(e.clientX);
+      }
+    });
+
+    document.addEventListener('mouseup', function() {
+      isDragging = false;
+    });
+
+    // 触摸设备支持
+    progressHandle.addEventListener('touchstart', function(e) {
+      isDragging = true;
+    });
+
+    document.addEventListener('touchmove', function(e) {
+      if (isDragging) {
+        updateProgress(e.touches[0].clientX);
+      }
+    });
+
+    document.addEventListener('touchend', function() {
+      isDragging = false;
+    });
+
+    // 收藏功能
+    let favorites = JSON.parse(localStorage.getItem('favorites')) || [];
+    const currentFavoriteBtn = document.getElementById('current-favorite-btn');
+    const favoritesCategory = document.getElementById('favorites-category');
+    const favoritesCount = document.getElementById('favorites-count');
+    const favoritesSection = document.getElementById('favorites-section');
+    const recommendedSection = document.getElementById('recommended-section');
+    const favoritesContainer = document.getElementById('favorites-container');
+    const emptyFavorites = document.getElementById('empty-favorites');
+    const clearFavoritesBtn = document.getElementById('clear-favorites');
+    
+    // 音频数据
+    const audioData = [
+      {
+        id: 1,
+        title: {
+          zh: '六字大明咒',
+          tib: 'ཨོཾ་མ་ཎི་པདྨེ་ཧཱུྂ'
+        },
+        artist: {
+          zh: '噶玛巴尊者',
+          tib: 'ཀརྨ་པ་རིན་པོ་ཆེ'
+        },
+        duration: '10:00',
+        cover: 'https://p3-doubao-search-sign.byteimg.com/labis/73c77bbb2be2f15557ea851f36c3dbac~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763096543&x-signature=51ZQO7FK1vwNZFPwSpa3b1wE1GE%3D'
+      },
+      {
+        id: 2,
+        title: {
+          zh: '金刚经',
+          tib: 'རྡོ་རྗེ་འདུག'
+        },
+        artist: {
+          zh: '索达吉堪布',
+          tib: 'བསོད་དར་རྒྱས་ཀན་བུ'
+        },
+        duration: '25:30',
+        cover: 'https://p3-doubao-search-sign.byteimg.com/labis/57d9ef2799be9a06beba19b32705860b~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763096543&x-signature=AoDbaa%2FmC679oeLuCmMJqL5n3os%3D'
+      },
+      {
+        id: 3,
+        title: {
+          zh: '心经',
+          tib: 'སངས་རྒྱས་སྙིང་པོ'
+        },
+        artist: {
+          zh: '明就仁波切',
+          tib: 'མིང་འཇུག་རིན་པོ་ཆེ'
+        },
+        duration: '15:45',
+        cover: 'https://p3-doubao-search-sign.byteimg.com/labis/d9ebe71ce2cc1d303c94cb93587d1bdc~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763096543&x-signature=1E9JQPEg4zPNsVXkZbFa%2FPeO8gA%3D'
+      },
+      {
+        id: 4,
+        title: {
+          zh: '莲花生大师心咒',
+          tib: 'གུ་རུང་རིན་པོ་ཆེའི་སྐྱབས་སྟངས'
+        },
+        artist: {
+          zh: '宗萨蒋扬钦哲仁波切',
+          tib: 'འབྲུག་གསར་འཇམ་དབྱངས་ཆོས་འཛིན་རིན་པོ་ཆེ'
+        },
+        duration: '12:20',
+        cover: 'https://p3-doubao-search-sign.byteimg.com/labis/0d6fea44c1161e5cb305f06c449a19c0~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763096542&x-signature=MrGuWH%2F7408n%2Fr839fIGlz%2BEyZY%3D'
+      }
+    ];
+    
+    // 获取当前播放的音频ID
+    let currentAudioId = 1;
+    
+    // 更新收藏按钮状态
+    function updateFavoriteButtons() {
+      // 更新音频项上的收藏按钮
+      document.querySelectorAll('.audio-item').forEach(item => {
+        const id = parseInt(item.dataset.id);
+        const favoriteBtns = item.querySelectorAll('.favorite-btn');
+        
+        favoriteBtns.forEach(btn => {
+          const icon = btn.querySelector('i');
+          if (favorites.includes(id)) {
+            icon.classList.remove('fa-heart-o');
+            icon.classList.add('fa-heart');
+            btn.classList.remove('text-gray-400');
+            btn.classList.add('text-primary');
+          } else {
+            icon.classList.remove('fa-heart');
+            icon.classList.add('fa-heart-o');
+            btn.classList.remove('text-primary');
+            btn.classList.add('text-gray-400');
+          }
+        });
+      });
+      
+      // 更新当前播放音频的收藏按钮
+      const icon = currentFavoriteBtn.querySelector('i');
+      if (favorites.includes(currentAudioId)) {
+        icon.classList.remove('fa-heart-o');
+        icon.classList.add('fa-heart');
+        currentFavoriteBtn.classList.remove('text-white/80');
+        currentFavoriteBtn.classList.add('text-secondary');
+      } else {
+        icon.classList.remove('fa-heart');
+        icon.classList.add('fa-heart-o');
+        currentFavoriteBtn.classList.remove('text-secondary');
+        currentFavoriteBtn.classList.add('text-white/80');
+      }
+      
+      // 更新收藏数量
+      favoritesCount.textContent = favorites.length;
+      
+      // 更新收藏页面
+      renderFavorites();
+    }
+    
+    // 切换收藏状态
+    function toggleFavorite(id) {
+      const index = favorites.indexOf(id);
+      if (index === -1) {
+        favorites.push(id);
+        showToast(translations[currentLang]['added-to-favorites'] || '已添加到收藏');
+      } else {
+        favorites.splice(index, 1);
+        showToast(translations[currentLang]['removed-from-favorites'] || '已从收藏移除');
+      }
+      
+      // 保存到本地存储
+      localStorage.setItem('favorites', JSON.stringify(favorites));
+      
+      // 更新UI
+      updateFavoriteButtons();
+    }
+    
+    // 渲染收藏页面
+    function renderFavorites() {
+      // 清空容器
+      while (favoritesContainer.firstChild) {
+        favoritesContainer.removeChild(favoritesContainer.firstChild);
+      }
+      
+      if (favorites.length === 0) {
+        // 显示空状态
+        const emptyDiv = document.createElement('div');
+        emptyDiv.className = 'flex items-center justify-center h-40 w-full text-gray-500';
+        emptyDiv.innerHTML = `<span id="no-favorites-text">${translations[currentLang]['no-favorites-text'] || '暂无收藏的音频'}</span>`;
+        favoritesContainer.appendChild(emptyDiv);
+      } else {
+        // 创建收藏的音频项
+        const flexDiv = document.createElement('div');
+        flexDiv.className = 'flex space-x-4 min-w-max';
+        
+        favorites.forEach(id => {
+          const audio = audioData.find(item => item.id === id);
+          if (audio) {
+            const audioItem = document.createElement('div');
+            audioItem.className = 'audio-item w-48 bg-white/80 backdrop-blur-md rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow border border-primary/10';
+            audioItem.dataset.id = id;
+            
+            audioItem.innerHTML = `
+              <div class="relative h-40">
+                <img src="${audio.cover}" 
+                     alt="${audio.title[currentLang]}" 
+                     class="w-full h-full object-cover">
+                <button class="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors play-btn">
+                  <i class="fa fa-play" aria-hidden="true"></i>
+                </button>
+                <button class="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/80 backdrop-blur-md text-primary flex items-center justify-center shadow-md hover:text-primary/80 transition-colors favorite-btn">
+                  <i class="fa fa-heart" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div class="p-3">
+                <h4 class="font-medium text-gray-800 truncate">${audio.title[currentLang]}</h4>
+                <p class="text-sm text-gray-500 truncate">${audio.artist[currentLang]}</p>
+                <div class="flex justify-between items-center mt-2">
+                  <span class="text-xs text-gray-500">${audio.duration}</span>
+                  <button class="text-primary hover:text-primary/80 transition-colors favorite-btn">
+                    <i class="fa fa-heart" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+            
+            flexDiv.appendChild(audioItem);
+          }
+        });
+        
+        favoritesContainer.appendChild(flexDiv);
+        
+        // 添加事件监听器
+        addFavoriteEventListeners();
+        addPlayEventListeners();
+      }
+    }
+    
+    // 显示提示消息
+    function showToast(message) {
+      // 创建提示元素
+      const toast = document.createElement('div');
+      toast.className = 'fixed bottom-20 left-1/2 transform -translate-x-1/2 bg-dark/80 text-white px-4 py-2 rounded-lg z-50 backdrop-blur-md';
+      toast.textContent = message;
+      
+      // 添加到页面
+      document.body.appendChild(toast);
+      
+      // 2秒后移除
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'transition-opacity', 'duration-300');
+        setTimeout(() => {
+          document.body.removeChild(toast);
+        }, 300);
+      }, 2000);
+    }
+    
+    // 添加收藏按钮事件监听器
+    function addFavoriteEventListeners() {
+      document.querySelectorAll('.favorite-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          const audioItem = this.closest('.audio-item');
+          const id = parseInt(audioItem.dataset.id);
+          toggleFavorite(id);
+        });
+      });
+    }
+    
+    // 添加播放按钮事件监听器
+    function addPlayEventListeners() {
+      document.querySelectorAll('.play-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          const audioItem = this.closest('.audio-item');
+          const id = parseInt(audioItem.dataset.id);
+          
+          // 更新当前播放的音频
+          currentAudioId = id;
+          const audio = audioData.find(item => item.id === id);
+          
+          if (audio) {
+            // 更新播放器信息
+            document.getElementById('current-title').textContent = audio.title[currentLang];
+            document.getElementById('current-artist').textContent = audio.artist[currentLang];
+            
+            // 模拟播放
+            isPlaying = true;
+            playPauseBtn.innerHTML = '<i class="fa fa-pause text-xl" aria-hidden="true"></i>';
+            playPauseIcon.classList.remove('fa-play');
+            playPauseIcon.classList.add('fa-pause');
+            
+            // 更新收藏按钮状态
+            updateFavoriteButtons();
+            
+            // 显示播放器区域
+            document.querySelector('.player-section').scrollIntoView({ behavior: 'smooth' });
+          }
+        });
+      });
+    }
+    
+    // 当前播放音频的收藏按钮点击事件
+    currentFavoriteBtn.addEventListener('click', function() {
+      toggleFavorite(currentAudioId);
+    });
+    
+    // 我喜欢分类点击事件
+    favoritesCategory.addEventListener('click', function(e) {
+      e.preventDefault();
+      
+      // 切换显示收藏页面
+      if (favoritesSection.classList.contains('hidden')) {
+        favoritesSection.classList.remove('hidden');
+        recommendedSection.classList.add('hidden');
+        
+        // 更新导航样式
+        document.querySelectorAll('.category-card').forEach(card => {
+          card.classList.remove('border-primary');
+          card.classList.add('border-primary/10');
+        });
+        this.classList.remove('border-primary/10');
+        this.classList.add('border-primary');
+      } else {
+        favoritesSection.classList.add('hidden');
+        recommendedSection.classList.remove('hidden');
+        
+        // 更新导航样式
+        document.querySelectorAll('.category-card').forEach(card => {
+          card.classList.remove('border-primary');
+          card.classList.add('border-primary/10');
+        });
+      }
+    });
+    
+    // 清空收藏按钮点击事件
+    clearFavoritesBtn.addEventListener('click', function() {
+      if (confirm(translations[currentLang]['confirm-clear-favorites'] || '确定要清空所有收藏吗？')) {
+        favorites = [];
+        localStorage.setItem('favorites', JSON.stringify(favorites));
+        updateFavoriteButtons();
+        showToast(translations[currentLang]['favorites-cleared'] || '收藏已清空');
+      }
+    });
+    
+    // 其他分类点击事件
+    document.querySelectorAll('.category-card:not(#favorites-category)').forEach(card => {
+      card.addEventListener('click', function(e) {
+        e.preventDefault();
+        
+        // 显示推荐音频页面
+        favoritesSection.classList.add('hidden');
+        recommendedSection.classList.remove('hidden');
+        
+        // 更新导航样式
+        document.querySelectorAll('.category-card').forEach(c => {
+          c.classList.remove('border-primary');
+          c.classList.add('border-primary/10');
+        });
+      });
+    });
+    
+    // 添加语言包
+    translations.zh['added-to-favorites'] = '已添加到收藏';
+    translations.zh['removed-from-favorites'] = '已从收藏移除';
+    translations.zh['no-favorites-text'] = '暂无收藏的音频';
+    translations.zh['confirm-clear-favorites'] = '确定要清空所有收藏吗？';
+    translations.zh['favorites-cleared'] = '收藏已清空';
+    translations.zh['clear-text'] = '清空';
+    translations.zh['favorites-title'] = '我喜欢的音频';
+    
+    translations.tib['added-to-favorites'] = 'དགའ་བསྐྱོད་ལ་འགྲེལ་སྟངས།';
+    translations.tib['removed-from-favorites'] = 'དགའ་བསྐྱོད་ནས་གཏན་སྟངས།';
+    translations.tib['no-favorites-text'] = 'དགའ་བསྐྱོད་གསར་འདུག་མེད།';
+    translations.tib['confirm-clear-favorites'] = 'དགའ་བསྐྱོད་མང་དག་གཏན་སྟངས་ཡིན་ཡང་།';
+    translations.tib['favorites-cleared'] = 'དགའ་བསྐྱོད་གཏན་སྟངས།';
+    translations.tib['clear-text'] = 'གཏན་སྟངས།';
+    translations.tib['favorites-title'] = 'ངའི་དགའ་བསྐྱོད་གསར་འདུག';
+    
+    // 初始化
+    updateFocusTimerDisplay();
+    updateFavoriteButtons();
+    addFavoriteEventListeners();
+    addPlayEventListeners();
+  </script>
+</body>
+</html>
+
+    
